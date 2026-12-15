@@ -159,7 +159,6 @@ def get_all_tiktok_buffer_targets(config=None):
     return targets[:8]
 
 def _verify_direct_video_url(url):
-    """লিংকটি HTML রিডাইরেক্ট পেজ নয় বরং সরাসরি MP4 ভিডিও সার্ভ করছে কি না তা যাচাই করে"""
     if not url or not str(url).startswith("http"):
         return False
     try:
@@ -193,49 +192,6 @@ def iter_public_host_urls(video_path):
         except Exception as e:
             print(f"    ⚠️ [Host Error (Pixeldrain)] {e}")
 
-    for name, url, data, file_key in [
-        ("Litterbox", "https://litterbox.catbox.moe/resources/internals/api.php", {"reqtype": "fileupload", "time": "24h"}, "fileToUpload"),
-        ("Catbox", "https://catbox.moe/user/api.php", {"reqtype": "fileupload"}, "fileToUpload"),
-    ]:
-        try:
-            with open(video_path, 'rb') as vf:
-                r = requests.post(url, data=data, files={file_key: (clean_filename, vf, "video/mp4")}, headers={"User-Agent": "curl/8.5.0"}, timeout=120)
-            if r.status_code in [200, 201] and r.text.strip().startswith("http"):
-                pub_url = r.text.strip()
-                if _verify_direct_video_url(pub_url):
-                    print(f"    🌐 [Host OK ({name})] {pub_url}")
-                    yield pub_url
-            else:
-                print(f"    ⚠️ [Host Notice ({name})] HTTP {r.status_code}: {r.text[:100]}")
-        except Exception as e:
-            print(f"    ⚠️ [Host Error ({name})] {e}")
-
-    try:
-        with open(video_path, 'rb') as vf:
-            r = requests.post("https://uguu.se/upload", files={"files[]": (clean_filename, vf, "video/mp4")}, timeout=120)
-        if r.status_code == 200:
-            files_arr = r.json().get("files") or []
-            if files_arr and str(files_arr[0].get("url", "")).startswith("http"):
-                pub_url = files_arr[0]["url"].strip()
-                if _verify_direct_video_url(pub_url):
-                    print(f"    🌐 [Host OK (uguu.se)] {pub_url}")
-                    yield pub_url
-        else:
-            print(f"    ⚠️ [Host Notice (uguu.se)] HTTP {r.status_code}: {r.text[:100]}")
-    except Exception as e:
-        print(f"    ⚠️ [Host Error (uguu.se)] {e}")
-
-    try:
-        with open(video_path, 'rb') as vf:
-            r = requests.post("https://0x0.st", files={"file": (clean_filename, vf, "video/mp4")}, headers={"User-Agent": "curl/8.5.0"}, timeout=120)
-        if r.status_code in [200, 201] and r.text.strip().startswith("http"):
-            pub_url = r.text.strip()
-            if _verify_direct_video_url(pub_url):
-                print(f"    🌐 [Host OK (0x0.st)] {pub_url}")
-                yield pub_url
-    except Exception as e:
-        print(f"    ⚠️ [Host Error (0x0.st)] {e}")
-
     try:
         with open(video_path, 'rb') as vf:
             r = requests.post("https://tmpfile.link/api/upload", files={"file": (clean_filename, vf, "video/mp4")}, headers={"Accept": "application/json"}, timeout=120)
@@ -262,7 +218,48 @@ def iter_public_host_urls(video_path):
 
     try:
         with open(video_path, 'rb') as vf:
-            r = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": (clean_filename, vf, "video/mp4")}, timeout=120)
+            r = requests.post("https://uguu.se/upload", files={"files[]": (clean_filename, vf, "video/mp4")}, timeout=40)
+        if r.status_code == 200:
+            files_arr = r.json().get("files") or []
+            if files_arr and str(files_arr[0].get("url", "")).startswith("http"):
+                pub_url = files_arr[0]["url"].strip()
+                if _verify_direct_video_url(pub_url):
+                    print(f"    🌐 [Host OK (uguu.se)] {pub_url}")
+                    yield pub_url
+    except Exception as e:
+        print(f"    ⚠️ [Host Error (uguu.se)] {e}")
+
+    for name, url, data, file_key in [
+        ("Litterbox", "https://litterbox.catbox.moe/resources/internals/api.php", {"reqtype": "fileupload", "time": "24h"}, "fileToUpload"),
+        ("Catbox", "https://catbox.moe/user/api.php", {"reqtype": "fileupload"}, "fileToUpload"),
+    ]:
+        try:
+            with open(video_path, 'rb') as vf:
+                r = requests.post(url, data=data, files={file_key: (clean_filename, vf, "video/mp4")}, headers={"User-Agent": "curl/8.5.0"}, timeout=60)
+            if r.status_code in [200, 201] and r.text.strip().startswith("http"):
+                pub_url = r.text.strip()
+                if _verify_direct_video_url(pub_url):
+                    print(f"    🌐 [Host OK ({name})] {pub_url}")
+                    yield pub_url
+            else:
+                print(f"    ⚠️ [Host Notice ({name})] HTTP {r.status_code}: {r.text[:100]}")
+        except Exception as e:
+            print(f"    ⚠️ [Host Error ({name})] {e}")
+
+    try:
+        with open(video_path, 'rb') as vf:
+            r = requests.post("https://0x0.st", files={"file": (clean_filename, vf, "video/mp4")}, headers={"User-Agent": "curl/8.5.0"}, timeout=45)
+        if r.status_code in [200, 201] and r.text.strip().startswith("http"):
+            pub_url = r.text.strip()
+            if _verify_direct_video_url(pub_url):
+                print(f"    🌐 [Host OK (0x0.st)] {pub_url}")
+                yield pub_url
+    except Exception as e:
+        print(f"    ⚠️ [Host Error (0x0.st)] {e}")
+
+    try:
+        with open(video_path, 'rb') as vf:
+            r = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": (clean_filename, vf, "video/mp4")}, timeout=60)
         if r.status_code == 200:
             raw_u = (r.json().get("data") or {}).get("url", "").strip()
             if raw_u.startswith("http"):
@@ -270,8 +267,6 @@ def iter_public_host_urls(video_path):
                 if _verify_direct_video_url(pub_url):
                     print(f"    🌐 [Host OK (tmpfiles.org)] {pub_url}")
                     yield pub_url
-                else:
-                    print("    ⚠️ [Host Skip (tmpfiles.org)] Served HTML/non-video response.")
     except Exception as e:
         print(f"    ⚠️ [Host Error (tmpfiles.org)] {e}")
 
@@ -377,22 +372,41 @@ def upload_video_via_rclone(file_path, rclone_conf_str, folder_id="", custom_fil
     return False
 
 def get_page_access_token(master_user_token, page_id):
-    if not master_user_token: return None
+    if not master_user_token:
+        print(f"  ⚠️ [Facebook Skip] FB_TOKEN missing for Page {page_id}.")
+        return None
     try:
-        r = requests.get(f"https://graph.facebook.com/v20.0/me/accounts?access_token={master_user_token}&limit=100", timeout=30)
+        r = requests.get(f"https://graph.facebook.com/v20.0/me/accounts?access_token={master_user_token}&limit=200", timeout=30)
         if r.status_code == 200:
             for p in r.json().get('data', []):
-                if str(p.get('id')) == str(page_id):
+                if str(p.get('id')) == str(page_id) and p.get('access_token'):
                     return p.get('access_token')
-    except Exception: pass
+        else:
+            print(f"  ⚠️ [Facebook me/accounts Error] HTTP {r.status_code}: {r.text[:220]}")
+    except Exception as e:
+        print(f"  ⚠️ [Facebook me/accounts Exception] {e}")
+
+    try:
+        r2 = requests.get(f"https://graph.facebook.com/v20.0/{page_id}?fields=access_token&access_token={master_user_token}", timeout=30)
+        if r2.status_code == 200 and r2.json().get('access_token'):
+            return r2.json().get('access_token')
+        print(f"  ⚠️ [Facebook Page {page_id} Token Notice] HTTP {r2.status_code}: {r2.text[:220]}")
+    except Exception as e:
+        print(f"  ⚠️ [Facebook Page {page_id} Exception] {e}")
+
     return master_user_token
 
 def post_photo_to_facebook(page_id, page_token, photo_path, caption):
     try:
         with open(photo_path, 'rb') as f:
             res = requests.post(f"https://graph.facebook.com/v20.0/{page_id}/photos", data={'caption': caption, 'access_token': page_token}, files={'source': f}, timeout=90)
-        return res.status_code == 200
-    except Exception: return False
+        if res.status_code == 200:
+            print(f"  ✅ [Facebook Photo SUCCESS] Page {page_id}: {res.json().get('id')}")
+            return True
+        print(f"  ❌ [Facebook Photo FAILED] Page {page_id} HTTP {res.status_code}: {res.text[:220]}")
+    except Exception as e:
+        print(f"  ⚠️ [Facebook Photo Exception] {e}")
+    return False
 
 def post_multi_photo_to_facebook(page_id, page_token, photo_paths, caption):
     try:
@@ -402,35 +416,57 @@ def post_multi_photo_to_facebook(page_id, page_token, photo_paths, caption):
                 r = requests.post(f"https://graph.facebook.com/v20.0/{page_id}/photos", data={'published': 'false', 'access_token': page_token}, files={'source': f}, timeout=60)
             if r.status_code == 200:
                 att.append({"media_fbid": r.json().get('id')})
+            else:
+                print(f"  ❌ [Facebook Photo Upload FAILED] Page {page_id} HTTP {r.status_code}: {r.text[:220]}")
+                break
         if not att: return False
         res = requests.post(f"https://graph.facebook.com/v20.0/{page_id}/feed", data={'message': caption, 'attached_media': json.dumps(att), 'access_token': page_token}, timeout=60)
-        return res.status_code == 200
-    except Exception: return False
+        if res.status_code == 200:
+            print(f"  ✅ [Facebook Album SUCCESS] Page {page_id}: {res.json().get('id')}")
+            return True
+        print(f"  ❌ [Facebook Album FAILED] Page {page_id} HTTP {res.status_code}: {res.text[:220]}")
+    except Exception as e:
+        print(f"  ⚠️ [Facebook Album Exception] {e}")
+    return False
 
 def post_reel_to_facebook(page_id, page_token, video_path, title, caption):
     try:
         url = f"https://graph.facebook.com/v20.0/{page_id}/video_reels"
         res = requests.post(url, data={'upload_phase': 'start', 'access_token': page_token}, timeout=45)
-        if res.status_code != 200: return False
+        if res.status_code != 200:
+            print(f"  ❌ [Facebook Reel Start FAILED] Page {page_id} HTTP {res.status_code}: {res.text[:220]}")
+            return False
         data = res.json()
         video_id, upload_url = data.get("video_id"), data.get("upload_url")
-        if not video_id or not upload_url: return False
+        if not video_id or not upload_url:
+            print(f"  ❌ [Facebook Reel Start Missing URL] {data}")
+            return False
         headers = {"Authorization": f"OAuth {page_token}", "offset": "0", "file_size": str(os.path.getsize(video_path)), "Content-Type": "application/octet-stream"}
         with open(video_path, "rb") as f:
             up_res = requests.post(upload_url, headers=headers, data=f, timeout=300)
-        if up_res.status_code != 200: return False
+        if up_res.status_code != 200:
+            print(f"  ❌ [Facebook Reel Upload FAILED] Page {page_id} HTTP {up_res.status_code}: {up_res.text[:220]}")
+            return False
         pub_res = requests.post(url, data={"video_id": video_id, "upload_phase": "finish", "video_state": "PUBLISHED", "description": caption, "title": title, "access_token": page_token}, timeout=60)
-        return pub_res.status_code == 200
+        if pub_res.status_code == 200:
+            print(f"  ✅ [Facebook Reel SUCCESS] Page {page_id} VideoID={video_id}")
+            return True
+        print(f"  ❌ [Facebook Reel Finish FAILED] Page {page_id} HTTP {pub_res.status_code}: {pub_res.text[:220]}")
     except Exception as e:
         print(f"  ⚠️ [Facebook Reel Notice] {e}")
-        return False
+    return False
 
 def post_video_to_facebook(page_id, page_token, video_path, caption):
     try:
         with open(video_path, 'rb') as f:
             res = requests.post(f"https://graph.facebook.com/v20.0/{page_id}/videos", data={'description': caption, 'access_token': page_token}, files={'file': f}, timeout=180)
-        return res.status_code == 200
-    except Exception: return False
+        if res.status_code == 200:
+            print(f"  ✅ [Facebook Video SUCCESS] Page {page_id}: {res.json().get('id')}")
+            return True
+        print(f"  ❌ [Facebook Video FAILED] Page {page_id} HTTP {res.status_code}: {res.text[:220]}")
+    except Exception as e:
+        print(f"  ⚠️ [Facebook Video Exception] {e}")
+    return False
 
 def post_to_whatsapp_channel(render_url, channel_id, text, image_paths):
     if not render_url: return False
