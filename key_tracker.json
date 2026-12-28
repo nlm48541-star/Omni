@@ -1,5 +1,5 @@
 {
-    "openrouter_index": 0,
+    "openrouter_index": 1,
     "gemini_exhausted_keys": [
         "AQ.Ab8RN6IWKcO8kWDM_EEC7hwkpItz7fWLzT6p5izbAAV4JRCCQQ",
         "AQ.Ab8RN6JhfSALR_VLyNJ1CqN9p5FyN49hZH9-wJ4JI1uaxAk4Sg",
@@ -163,6 +163,6 @@
         "sk_640080d72654fbc56e80c16ec13a366ffbb0d1e01357b05c"
     ],
     "ollama_index": 0,
-    "groq_index": 1,
+    "groq_index": 0,
     "gemini_index": 0
 }
